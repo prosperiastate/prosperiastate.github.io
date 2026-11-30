@@ -650,9 +650,11 @@ window.SITES = [
    -96.305278
   ],
   "images": [
-   "TR_796_Woodbury/Woodbury1.jpg",
-   "TR_796_Woodbury/woodbury2.jpg",
-   "TR_796_Woodbury/woodbury3.jpg"
+   "TR_796_Woodbury/PXL_20240102_213251539.jpg",
+   "TR_796_Woodbury/PXL_20240102_213334799.jpg",
+   "TR_796_Woodbury/PXL_20240102_214207469.jpg",
+   "TR_796_Woodbury/PXL_20240604_200730075.jpg",
+   "TR_796_Woodbury/PXL_20240604_200853498.jpg"
   ]
  },
  {

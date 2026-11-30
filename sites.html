@@ -268,7 +268,7 @@
       if (s.note) h += `<div class="pp-note">${esc(s.note)}</div>`;
       if (n) {
         h += '<div class="pp-thumbs">' + s.images.slice(0, 6).map((im, i) =>
-          `<img loading="lazy" src="${IMG_BASE}_thumbs/${encodeURI(im)}" alt="${esc(s.name)} photo ${i + 1}" data-site="${s.id}" data-i="${i}">`).join('') + '</div>';
+          `<img loading="lazy" src="${IMG_BASE}_thumbs/${encodeURI(im)}" onerror="this.onerror=null;this.src='${IMG_BASE}${encodeURI(im)}'" alt="${esc(s.name)} photo ${i + 1}" data-site="${s.id}" data-i="${i}">`).join('') + '</div>';
         h += `<button class="pp-btn" data-site="${s.id}" data-i="0">View ${n} photo${n > 1 ? 's' : ''}</button>`;
       } else h += '<div class="pp-none">No photos available for this site yet.</div>';
       if (s.site_link) h += `<a class="pp-btn" style="display:block;text-align:center;text-decoration:none;background:#fff;color:var(--red);border:1px solid var(--red)" href="${esc(s.site_link)}" target="_blank" rel="noopener">${esc(s.site_link_label || 'Open site data')} ↗</a>`;
@@ -398,7 +398,7 @@
       lbSite = SITES.find(s => s.id === siteId);
       if (!lbSite || !lbSite.images.length) return;
       document.getElementById('lbTitle').textContent = `${lbSite.name} — ${shortNum(projById[lbSite.project])}`;
-      lbStrip.innerHTML = lbSite.images.map((im, k) => `<img src="${IMG_BASE}_thumbs/${encodeURI(im)}" data-k="${k}" alt="Thumbnail ${k + 1}">`).join('');
+      lbStrip.innerHTML = lbSite.images.map((im, k) => `<img src="${IMG_BASE}_thumbs/${encodeURI(im)}" onerror="this.onerror=null;this.src='${IMG_BASE}${encodeURI(im)}'" data-k="${k}" alt="Thumbnail ${k + 1}">`).join('');
       lb.classList.add('open');
       show(i);
       document.getElementById('lbClose').focus();

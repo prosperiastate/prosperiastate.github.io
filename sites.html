@@ -67,11 +67,9 @@
     select:focus, .area-btn:focus-visible, button:focus-visible { outline: 2px solid var(--red); outline-offset: 1px; }
 
     #projectInfo { display: none; }
-    #projectInfo h3 { font-size: .95rem; margin: 0 0 6px; line-height: 1.3; }
-    #projectInfo dl { margin: 8px 0; font-size: .8rem; display: grid; grid-template-columns: auto 1fr; gap: 3px 10px; }
-    #projectInfo dt { color: var(--muted); }
-    #projectInfo dd { margin: 0; }
-    #projectInfo p { font-size: .82rem; color: #333; line-height: 1.45; margin: 6px 0; }
+    #projectInfo h3 { font-size: .92rem; margin: 0; line-height: 1.35; font-weight: 600; }
+    #projectInfo h3 a { color: var(--text); font-weight: 600; }
+    #projectInfo h3 a:hover { color: var(--red); }
     a { color: var(--red); font-weight: 600; text-decoration: none; }
     a:hover { text-decoration: underline; }
 
@@ -313,10 +311,12 @@
       const p = projById[state.project];
       if (!p) { info.style.display = 'none'; return; }
       info.style.display = 'block';
-      info.innerHTML = `<h3>${esc(p.title)}</h3>
-        <dl><dt>Area</dt><dd><span style="color:${areaColor(p.area)};font-weight:600">${esc(p.area)}</span></dd>
-        <dt>Number</dt><dd>${esc(p.number)}</dd><dt>Funding</dt><dd>${esc(p.agency)}</dd></dl>
-        <p>${esc(p.desc)}</p>${p.link ? `<a href="${esc(p.link)}" target="_blank" rel="noopener">Project page ↗</a>` : ''}`;
+      // "TR-796: Project title" – prefer the TR number when a project has several numbers.
+      const num = (p.number.match(/TR-\d+/) || [p.number])[0];
+      const title = p.link
+        ? `<a href="${esc(p.link)}" target="_blank" rel="noopener">${esc(p.title)}</a>`
+        : esc(p.title);
+      info.innerHTML = `<h3><span style="color:${areaColor(p.area)}">${esc(num)}:</span> ${title}</h3>`;
     }
 
     function renderList() {

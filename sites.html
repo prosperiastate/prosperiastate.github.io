@@ -205,6 +205,8 @@
     function getCss(v) { return getComputedStyle(document.documentElement).getPropertyValue(v).trim(); }
     const areaColor = id => (AREAS.find(a => a.id === id) || AREAS[0]).color;
     const projById = Object.fromEntries(PROJECTS.map(p => [p.id, p]));
+    // Display number: the TR number when a project has one ("21-763, TR-796" -> "TR-796"), else the number as given.
+    const shortNum = p => (p.number.match(/TR-\d+/) || [p.number])[0];
     const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
     const state = { area: 'All', project: '' };
@@ -255,7 +257,7 @@
     function popupHtml(s) {
       const p = projById[s.project], color = areaColor(p.area);
       const n = s.images.length;
-      let h = `<div class="pp-area" style="color:${color}">${esc(p.area)} · ${esc(p.number)}</div>
+      let h = `<div class="pp-area" style="color:${color}">${esc(p.area)} · ${esc(shortNum(p))}</div>
         <div class="pp-name">${esc(s.name)}</div>
         <div class="pp-proj">${esc(p.title)}</div>
         <div class="pp-row">📍 ${esc(s.location)}</div>`;
@@ -304,7 +306,7 @@
       const projs = PROJECTS.filter(p => state.area === 'All' || p.area === state.area);
       if (state.project && !projs.some(p => p.id === state.project)) state.project = '';
       sel.innerHTML = `<option value="">All projects (${projs.length})</option>` +
-        projs.map(p => `<option value="${p.id}"${p.id === state.project ? ' selected' : ''}>${esc(p.number)} – ${esc(p.title)}</option>`).join('');
+        projs.map(p => `<option value="${p.id}"${p.id === state.project ? ' selected' : ''}>${esc(shortNum(p))}: ${esc(p.title)}</option>`).join('');
     }
 
     function renderInfo() {
@@ -312,7 +314,7 @@
       if (!p) { info.style.display = 'none'; return; }
       info.style.display = 'block';
       // "TR-796: Project title" – prefer the TR number when a project has several numbers.
-      const num = (p.number.match(/TR-\d+/) || [p.number])[0];
+      const num = shortNum(p);
       const title = p.link
         ? `<a href="${esc(p.link)}" target="_blank" rel="noopener">${esc(p.title)}</a>`
         : esc(p.title);
@@ -325,7 +327,7 @@
       document.getElementById('listCount').textContent = `(${mapped.length} mapped)`;
       const item = s => {
         const p = projById[s.project];
-        const meta = [s.location, state.project ? '' : p.number, s.images.length ? `${s.images.length} photos` : ''].filter(Boolean).join(' · ');
+        const meta = [s.location, state.project ? '' : shortNum(p), s.images.length ? `${s.images.length} photos` : ''].filter(Boolean).join(' · ');
         return `<li class="${s.coords ? '' : 'nomap'}" data-id="${s.id}" ${s.coords ? 'tabindex="0"' : ''}>
           <span class="dot" style="background:${areaColor(p.area)}"></span>
           <div><div class="site-name">${esc(s.name)}</div><div class="site-meta">${esc(meta)}</div></div></li>`;
@@ -395,7 +397,7 @@
     function openLightbox(siteId, i) {
       lbSite = SITES.find(s => s.id === siteId);
       if (!lbSite || !lbSite.images.length) return;
-      document.getElementById('lbTitle').textContent = `${lbSite.name} — ${projById[lbSite.project].number}`;
+      document.getElementById('lbTitle').textContent = `${lbSite.name} — ${shortNum(projById[lbSite.project])}`;
       lbStrip.innerHTML = lbSite.images.map((im, k) => `<img src="${IMG_BASE}_thumbs/${encodeURI(im)}" data-k="${k}" alt="Thumbnail ${k + 1}">`).join('');
       lb.classList.add('open');
       show(i);

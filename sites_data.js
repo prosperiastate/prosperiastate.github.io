@@ -12,7 +12,7 @@ window.PROJECTS = [
  {
   "id": "ARAS0007",
   "area": "Drone",
-  "title": "FAA BAA ARAS0007 – UAS Airport Inspections",
+  "title": "UAS Airport Inspections",
   "number": "FAA BAA ARAS0007",
   "agency": "Federal Aviation Administration (FAA)",
   "link": "",
@@ -21,7 +21,7 @@ window.PROJECTS = [
  {
   "id": "PEGASAS37B",
   "area": "Drone",
-  "title": "PEGASAS Project 37B – Airport Drone Data Collection",
+  "title": "Airport Drone Data Collection",
   "number": "PEGASAS 37B",
   "agency": "FAA PEGASAS Center of Excellence",
   "link": "",

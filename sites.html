@@ -1,0 +1,430 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>PROSPER Test Site Map</title>
+  <meta name="description" content="Locations of PROSPER test sites and data collection sites, grouped by research area and project." />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <style>
+    :root {
+      --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+      --red: #C8102E;
+      --banner-h: 50px;
+      --panel-w: 360px;
+      --border: #ddd;
+      --text: #111;
+      --muted: #555;
+      --drone: #2563EB;
+      --granular: #B45309;
+      --pavement: #047857;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body { height: 100%; margin: 0; font-family: var(--font-sans); color: var(--text); -webkit-font-smoothing: antialiased; }
+
+    #topBanner {
+      position: fixed; top: 0; left: 0; right: 0; height: var(--banner-h);
+      background: var(--red); color: #fff; z-index: 1100;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 20pt; font-weight: bold; box-shadow: 0 2px 5px rgba(0,0,0,.3);
+    }
+    #topBanner a.home { position: absolute; left: 16px; color: #fff; font-size: .8rem; font-weight: 600; text-decoration: none; opacity: .9; }
+    #topBanner a.home:hover { text-decoration: underline; }
+    #panelToggle { display: none; position: absolute; right: 12px; background: none; border: 1px solid rgba(255,255,255,.7); color: #fff; border-radius: 6px; padding: 4px 10px; font: inherit; font-size: .85rem; cursor: pointer; }
+
+    #map { position: fixed; top: var(--banner-h); bottom: 0; left: var(--panel-w); right: 0; }
+
+    /* Side panel – frosted card look from the Aerial Mapping Hub */
+    #panel {
+      position: fixed; top: var(--banner-h); bottom: 0; left: 0; width: var(--panel-w);
+      background: rgba(250,250,250,.97); border-right: 1px solid var(--border);
+      overflow-y: auto; z-index: 1000; padding: 14px 14px 24px;
+    }
+    .card {
+      background: #fff; border: 1px solid var(--border); border-radius: 8px;
+      box-shadow: 0 2px 6px rgba(0,0,0,.07); padding: 12px 14px; margin-bottom: 14px;
+    }
+    h2.section-heading {
+      font-size: .78rem; font-weight: 700; color: var(--red); text-transform: uppercase;
+      letter-spacing: .5px; margin: 0 0 10px;
+    }
+
+    .areas { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    .area-btn {
+      display: flex; align-items: center; gap: 8px; padding: 7px 9px; border-radius: 6px;
+      border: 1px solid var(--border); background: #fff; cursor: pointer; font: inherit; font-size: .85rem; text-align: left;
+    }
+    .area-btn:hover { border-color: #999; }
+    .area-btn.active { border-color: var(--red); box-shadow: inset 0 0 0 1px var(--red); font-weight: 600; }
+    .area-btn .count { margin-left: auto; color: var(--muted); font-variant-numeric: tabular-nums; font-size: .78rem; }
+    .dot { width: 11px; height: 11px; border-radius: 50%; flex-shrink: 0; border: 2px solid #fff; box-shadow: 0 0 0 1px rgba(0,0,0,.25); }
+
+    select {
+      width: 100%; padding: 8px 10px; font: inherit; font-size: .88rem; border-radius: 6px;
+      border: 1px solid #bbb; background: #fff;
+    }
+    select:focus, .area-btn:focus-visible, button:focus-visible { outline: 2px solid var(--red); outline-offset: 1px; }
+
+    #projectInfo { display: none; }
+    #projectInfo h3 { font-size: .95rem; margin: 0 0 6px; line-height: 1.3; }
+    #projectInfo dl { margin: 8px 0; font-size: .8rem; display: grid; grid-template-columns: auto 1fr; gap: 3px 10px; }
+    #projectInfo dt { color: var(--muted); }
+    #projectInfo dd { margin: 0; }
+    #projectInfo p { font-size: .82rem; color: #333; line-height: 1.45; margin: 6px 0; }
+    a { color: var(--red); font-weight: 600; text-decoration: none; }
+    a:hover { text-decoration: underline; }
+
+    #siteList { list-style: none; margin: 0; padding: 0; }
+    #siteList li {
+      display: flex; gap: 10px; align-items: flex-start; padding: 8px 6px; border-radius: 6px; cursor: pointer;
+      border-bottom: 1px solid #eee;
+    }
+    #siteList li:last-child { border-bottom: none; }
+    #siteList li:hover, #siteList li.active { background: #fbeef0; }
+    #siteList li.nomap { cursor: default; opacity: .65; }
+    #siteList li.nomap:hover { background: none; }
+    #siteList .dot { margin-top: 4px; }
+    .site-name { font-size: .86rem; font-weight: 600; line-height: 1.25; }
+    .site-meta { font-size: .76rem; color: var(--muted); margin-top: 2px; }
+    #listCount { font-weight: 400; color: var(--muted); text-transform: none; letter-spacing: 0; }
+
+    footer { font-size: .8rem; color: #333; text-align: center; margin-top: 8px; }
+
+    /* Map legend */
+    .legend { background: rgba(255,255,255,.95); border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; font-size: .78rem; box-shadow: 0 2px 6px rgba(0,0,0,.1); }
+    .legend div { display: flex; align-items: center; gap: 7px; margin: 3px 0; }
+    .legend .seg { width: 18px; height: 4px; border-radius: 2px; background: #555; }
+
+    /* Popup */
+    .leaflet-popup-content-wrapper { border-radius: 8px; }
+    .leaflet-popup-content { margin: 12px 14px; width: 280px !important; font-family: var(--font-sans); }
+    .pp-area { font-size: .7rem; font-weight: 700; text-transform: uppercase; letter-spacing: .5px; }
+    .pp-name { font-size: .98rem; font-weight: 700; margin: 2px 0 2px; line-height: 1.25; }
+    .pp-proj { font-size: .8rem; color: var(--muted); margin-bottom: 6px; line-height: 1.3; }
+    .pp-row { font-size: .8rem; margin: 2px 0; }
+    .pp-note { font-size: .78rem; color: #444; background: #f6f6f6; border-radius: 6px; padding: 5px 7px; margin-top: 6px; }
+    .pp-approx { font-size: .74rem; color: #92400E; margin-top: 4px; }
+    .pp-thumbs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; margin-top: 8px; }
+    .pp-thumbs img { width: 100%; aspect-ratio: 4/3; object-fit: cover; border-radius: 4px; cursor: zoom-in; background: #eee; display: block; }
+    .pp-btn {
+      margin-top: 8px; width: 100%; padding: 7px; border: none; border-radius: 6px; background: var(--red);
+      color: #fff; font: inherit; font-size: .84rem; font-weight: 600; cursor: pointer;
+    }
+    .pp-btn:hover { background: #a50d26; }
+    .pp-none { font-size: .78rem; color: var(--muted); margin-top: 6px; font-style: italic; }
+
+    /* Lightbox */
+    #lightbox { position: fixed; inset: 0; background: rgba(10,10,10,.92); z-index: 3000; display: none; flex-direction: column; }
+    #lightbox.open { display: flex; }
+    #lbTop { display: flex; align-items: center; color: #fff; padding: 10px 16px; gap: 12px; font-size: .9rem; }
+    #lbTitle { font-weight: 600; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    #lbCount { color: #bbb; font-variant-numeric: tabular-nums; }
+    #lightbox button { background: rgba(255,255,255,.12); color: #fff; border: none; border-radius: 6px; font: inherit; cursor: pointer; }
+    #lightbox button:hover { background: rgba(255,255,255,.25); }
+    #lbClose { padding: 6px 12px; }
+    #lbStage { flex: 1; position: relative; display: flex; align-items: center; justify-content: center; min-height: 0; }
+    #lbImg { max-width: calc(100% - 120px); max-height: 100%; object-fit: contain; }
+    .lb-nav { position: absolute; top: 50%; transform: translateY(-50%); width: 44px; height: 64px; font-size: 1.6rem !important; }
+    #lbPrev { left: 10px; } #lbNext { right: 10px; }
+    #lbStrip { display: flex; gap: 6px; padding: 10px 16px; overflow-x: auto; justify-content: center; }
+    #lbStrip img { height: 56px; border-radius: 4px; opacity: .5; cursor: pointer; border: 2px solid transparent; }
+    #lbStrip img.active { opacity: 1; border-color: #fff; }
+    #lbOpen { padding: 6px 12px; text-decoration: none; color: #fff; font-weight: 400; font-size: .85rem; background: rgba(255,255,255,.12); border-radius: 6px; }
+
+    @media (max-width: 760px) {
+      #topBanner { font-size: 14pt; }
+      #topBanner a.home { display: none; }
+      #panelToggle { display: block; }
+      #map { left: 0; }
+      #panel { width: min(92vw, var(--panel-w)); transform: translateX(-100%); transition: transform .2s; box-shadow: 2px 0 10px rgba(0,0,0,.2); }
+      body.panel-open #panel { transform: none; }
+      #lbImg { max-width: 100%; }
+    }
+  </style>
+</head>
+<body>
+  <div id="topBanner">
+    <a class="home" href="https://prosperiastate.github.io/">← Aerial Mapping Hub</a>
+    PROSPER Test Site Map
+    <button id="panelToggle" aria-controls="panel">Filters</button>
+  </div>
+
+  <aside id="panel">
+    <section class="card">
+      <h2 class="section-heading">Research area</h2>
+      <div class="areas" id="areaButtons"></div>
+    </section>
+
+    <section class="card">
+      <h2 class="section-heading"><label for="projectSelect">Project</label></h2>
+      <select id="projectSelect"></select>
+      <div id="projectInfo" style="margin-top:12px"></div>
+    </section>
+
+    <section class="card">
+      <h2 class="section-heading">Sites <span id="listCount"></span></h2>
+      <ul id="siteList"></ul>
+    </section>
+
+    <footer>
+      <p>Reach us: <a href="mailto:sourav@iastate.edu">sourav@iastate.edu</a></p>
+    </footer>
+  </aside>
+
+  <div id="map"></div>
+
+  <div id="lightbox" role="dialog" aria-modal="true" aria-label="Site photos">
+    <div id="lbTop">
+      <span id="lbTitle"></span>
+      <span id="lbCount"></span>
+      <a id="lbOpen" target="_blank" rel="noopener">Open full size</a>
+      <button id="lbClose" aria-label="Close">✕ Close</button>
+    </div>
+    <div id="lbStage">
+      <button class="lb-nav" id="lbPrev" aria-label="Previous photo">‹</button>
+      <img id="lbImg" alt="" />
+      <button class="lb-nav" id="lbNext" aria-label="Next photo">›</button>
+    </div>
+    <div id="lbStrip"></div>
+  </div>
+
+  <script src="sites_data.js"></script>
+  <script>
+  (function () {
+    // Photos are hosted on S3 (s3://drone-cogs-sourav/webimages/). Local previews use the local copy;
+    // ?img_base=<url> overrides either.
+    const S3_IMAGES = 'https://drone-cogs-sourav.s3.us-east-2.amazonaws.com/webimages/';
+    const isLocal = location.protocol === 'file:' || ['localhost', '127.0.0.1'].includes(location.hostname);
+    let IMG_BASE = new URLSearchParams(location.search).get('img_base') || (isLocal ? 'webimages/' : S3_IMAGES);
+    if (!IMG_BASE.endsWith('/')) IMG_BASE += '/';
+    const AREAS = [
+      { id: 'All', color: '#666' },
+      { id: 'Drone', color: getCss('--drone') },
+      { id: 'Granular Road', color: getCss('--granular') },
+      { id: 'Pavement', color: getCss('--pavement') },
+    ];
+    function getCss(v) { return getComputedStyle(document.documentElement).getPropertyValue(v).trim(); }
+    const areaColor = id => (AREAS.find(a => a.id === id) || AREAS[0]).color;
+    const projById = Object.fromEntries(PROJECTS.map(p => [p.id, p]));
+    const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+    const state = { area: 'All', project: '' };
+    const params = new URLSearchParams(location.search);
+    if (params.get('area') && AREAS.some(a => a.id === params.get('area'))) state.area = params.get('area');
+    if (params.get('project') && projById[params.get('project')]) { state.project = params.get('project'); state.area = projById[state.project].area; }
+
+    // ---------- map
+    const map = L.map('map', { zoomControl: true, preferCanvas: false }).setView([41.9, -93.5], 6);
+    // Esri street map – works from file:// and GitHub Pages (tile.openstreetmap.org blocks requests without a Referer).
+    const streets = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {
+      maxZoom: 19, attribution: 'Tiles &copy; Esri, HERE, Garmin, &copy; OpenStreetMap contributors' });
+    const imagery = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, attribution: 'Imagery &copy; Esri' });
+    const labels = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, pane: 'shadowPane' });
+    streets.addTo(map);
+    L.control.layers({ 'Streets': streets, 'Satellite': L.layerGroup([imagery, labels]) }, null, { position: 'topright' }).addTo(map);
+    L.control.scale({ imperial: true, metric: true }).addTo(map);
+
+    const legend = L.control({ position: 'bottomright' });
+    legend.onAdd = () => {
+      const d = L.DomUtil.create('div', 'legend');
+      d.innerHTML = AREAS.slice(1).map(a => `<div><span class="dot" style="background:${a.color}"></span>${a.id}</div>`).join('') +
+        '<div><span class="seg"></span>Test section (BMP–EMP)</div>';
+      return d;
+    };
+    legend.addTo(map);
+
+    // build layers per site
+    const layers = {};
+    SITES.forEach(s => {
+      if (!s.coords) return;
+      const p = projById[s.project], color = areaColor(p.area);
+      const g = L.featureGroup();
+      if (s.line) L.polyline(s.line, { color, weight: 5, opacity: .85 }).addTo(g);
+      L.circleMarker(s.coords, {
+        radius: 8, color: '#fff', weight: 2, fillColor: color, fillOpacity: s.approx ? .55 : 1,
+        dashArray: s.approx ? '3 3' : null,
+      }).addTo(g);
+      g.bindPopup(() => popupHtml(s), { maxWidth: 310, autoPanPadding: [40, 40] });
+      g.bindTooltip(esc(s.name), { direction: 'top', offset: [0, -8] });
+      g.on('popupopen', () => highlight(s.id));
+      layers[s.id] = g;
+    });
+
+    function popupHtml(s) {
+      const p = projById[s.project], color = areaColor(p.area);
+      const n = s.images.length;
+      let h = `<div class="pp-area" style="color:${color}">${esc(p.area)} · ${esc(p.number)}</div>
+        <div class="pp-name">${esc(s.name)}</div>
+        <div class="pp-proj">${esc(p.title)}</div>
+        <div class="pp-row">📍 ${esc(s.location)}</div>`;
+      if (s.sections) h += `<div class="pp-row">Test sections: <b>${s.sections}</b></div>`;
+      if (s.line) h += `<div class="pp-row" style="font-size:.74rem;color:#666">BMP ${s.line[0][0].toFixed(5)}, ${s.line[0][1].toFixed(5)}<br>EMP ${s.line[1][0].toFixed(5)}, ${s.line[1][1].toFixed(5)}</div>`;
+      else h += `<div class="pp-row" style="font-size:.74rem;color:#666">${s.coords[0].toFixed(5)}, ${s.coords[1].toFixed(5)}</div>`;
+      if (s.approx) h += `<div class="pp-approx">⚠ Approximate location</div>`;
+      if (s.note) h += `<div class="pp-note">${esc(s.note)}</div>`;
+      if (n) {
+        h += '<div class="pp-thumbs">' + s.images.slice(0, 6).map((im, i) =>
+          `<img loading="lazy" src="${IMG_BASE}_thumbs/${encodeURI(im)}" alt="${esc(s.name)} photo ${i + 1}" data-site="${s.id}" data-i="${i}">`).join('') + '</div>';
+        h += `<button class="pp-btn" data-site="${s.id}" data-i="0">View ${n} photo${n > 1 ? 's' : ''}</button>`;
+      } else h += '<div class="pp-none">No photos available for this site yet.</div>';
+      if (s.site_link) h += `<a class="pp-btn" style="display:block;text-align:center;text-decoration:none;background:#fff;color:var(--red);border:1px solid var(--red)" href="${esc(s.site_link)}" target="_blank" rel="noopener">${esc(s.site_link_label || 'Open site data')} ↗</a>`;
+      if (p.link) h += `<div class="pp-row" style="margin-top:8px"><a href="${esc(p.link)}" target="_blank" rel="noopener">Project page ↗</a></div>`;
+      return h;
+    }
+
+    document.getElementById('map').addEventListener('click', e => {
+      const t = e.target.closest('[data-site]');
+      if (t) openLightbox(t.dataset.site, +t.dataset.i);
+    });
+
+    // ---------- filters UI
+    const areaBox = document.getElementById('areaButtons');
+    const sel = document.getElementById('projectSelect');
+    const info = document.getElementById('projectInfo');
+    const list = document.getElementById('siteList');
+
+    function sitesIn(area, project) {
+      return SITES.filter(s => {
+        const p = projById[s.project];
+        return (area === 'All' || p.area === area) && (!project || s.project === project);
+      });
+    }
+
+    function renderAreas() {
+      areaBox.innerHTML = AREAS.map(a => {
+        const n = sitesIn(a.id, '').filter(s => s.coords).length;
+        return `<button class="area-btn${state.area === a.id ? ' active' : ''}" data-area="${a.id}" aria-pressed="${state.area === a.id}">
+          <span class="dot" style="background:${a.color}"></span>${a.id}<span class="count">${n}</span></button>`;
+      }).join('');
+    }
+
+    function renderSelect() {
+      const projs = PROJECTS.filter(p => state.area === 'All' || p.area === state.area);
+      if (state.project && !projs.some(p => p.id === state.project)) state.project = '';
+      sel.innerHTML = `<option value="">All projects (${projs.length})</option>` +
+        projs.map(p => `<option value="${p.id}"${p.id === state.project ? ' selected' : ''}>${esc(p.number)} – ${esc(p.title)}</option>`).join('');
+    }
+
+    function renderInfo() {
+      const p = projById[state.project];
+      if (!p) { info.style.display = 'none'; return; }
+      info.style.display = 'block';
+      info.innerHTML = `<h3>${esc(p.title)}</h3>
+        <dl><dt>Area</dt><dd><span style="color:${areaColor(p.area)};font-weight:600">${esc(p.area)}</span></dd>
+        <dt>Number</dt><dd>${esc(p.number)}</dd><dt>Funding</dt><dd>${esc(p.agency)}</dd></dl>
+        <p>${esc(p.desc)}</p>${p.link ? `<a href="${esc(p.link)}" target="_blank" rel="noopener">Project page ↗</a>` : ''}`;
+    }
+
+    function renderList() {
+      const sites = sitesIn(state.area, state.project);
+      const mapped = sites.filter(s => s.coords), unmapped = sites.filter(s => !s.coords);
+      document.getElementById('listCount').textContent = `(${mapped.length} mapped)`;
+      const item = s => {
+        const p = projById[s.project];
+        const meta = [s.location, state.project ? '' : p.number, s.images.length ? `${s.images.length} photos` : ''].filter(Boolean).join(' · ');
+        return `<li class="${s.coords ? '' : 'nomap'}" data-id="${s.id}" ${s.coords ? 'tabindex="0"' : ''}>
+          <span class="dot" style="background:${areaColor(p.area)}"></span>
+          <div><div class="site-name">${esc(s.name)}</div><div class="site-meta">${esc(meta)}</div></div></li>`;
+      };
+      list.innerHTML = mapped.map(item).join('') +
+        (unmapped.length ? `<li class="nomap" style="border:none;padding-top:12px"><div class="site-meta" style="font-weight:600">Not on map (no coordinates provided)</div></li>` + unmapped.map(item).join('') : '');
+    }
+
+    function renderMap(fit) {
+      const visible = sitesIn(state.area, state.project).filter(s => s.coords);
+      Object.entries(layers).forEach(([id, g]) => {
+        const on = visible.some(s => s.id === id);
+        if (on && !map.hasLayer(g)) g.addTo(map);
+        if (!on && map.hasLayer(g)) map.removeLayer(g);
+      });
+      if (fit && visible.length) {
+        lastFit = [L.latLngBounds(visible.flatMap(s => s.line || [s.coords])), { padding: [50, 50], maxZoom: visible.length === 1 ? 14 : 12 }];
+        map.fitBounds(...lastFit);
+        userMoved = false;
+      }
+    }
+    // Re-fit when the map container changes size, until the user pans/zooms themselves.
+    let lastFit = null, userMoved = false;
+    map.on('dragstart', () => { userMoved = true; });
+    map.getContainer().addEventListener('wheel', () => { userMoved = true; }, { passive: true });
+    new ResizeObserver(() => {
+      map.invalidateSize();
+      if (lastFit && !userMoved) map.fitBounds(...lastFit);
+    }).observe(map.getContainer());
+
+    function render(fit = true) {
+      renderAreas(); renderSelect(); renderInfo(); renderList(); renderMap(fit);
+      const q = new URLSearchParams();
+      if (state.area !== 'All') q.set('area', state.area);
+      if (state.project) q.set('project', state.project);
+      history.replaceState(null, '', q.toString() ? '?' + q : location.pathname);
+    }
+
+    function highlight(id) {
+      list.querySelectorAll('li').forEach(li => li.classList.toggle('active', li.dataset.id === id));
+    }
+
+    function focusSite(id) {
+      const s = SITES.find(x => x.id === id), g = layers[id];
+      if (!g) return;
+      if (s.line) map.fitBounds(L.latLngBounds(s.line), { padding: [80, 80], maxZoom: 15 });
+      else map.setView(s.coords, Math.max(map.getZoom(), s.approx ? 9 : 14));
+      g.openPopup(s.coords);
+      document.body.classList.remove('panel-open');
+    }
+
+    areaBox.addEventListener('click', e => {
+      const b = e.target.closest('[data-area]');
+      if (!b) return;
+      state.area = b.dataset.area; state.project = '';
+      render();
+    });
+    sel.addEventListener('change', () => { state.project = sel.value; render(); });
+    list.addEventListener('click', e => { const li = e.target.closest('li[data-id]'); if (li && !li.classList.contains('nomap')) focusSite(li.dataset.id); });
+    list.addEventListener('keydown', e => { if (e.key === 'Enter') { const li = e.target.closest('li[data-id]'); if (li) focusSite(li.dataset.id); } });
+    document.getElementById('panelToggle').addEventListener('click', () => document.body.classList.toggle('panel-open'));
+
+    // ---------- lightbox
+    const lb = document.getElementById('lightbox'), lbImg = document.getElementById('lbImg'),
+      lbStrip = document.getElementById('lbStrip'), lbOpen = document.getElementById('lbOpen');
+    let lbSite = null, lbIdx = 0;
+    function openLightbox(siteId, i) {
+      lbSite = SITES.find(s => s.id === siteId);
+      if (!lbSite || !lbSite.images.length) return;
+      document.getElementById('lbTitle').textContent = `${lbSite.name} — ${projById[lbSite.project].number}`;
+      lbStrip.innerHTML = lbSite.images.map((im, k) => `<img src="${IMG_BASE}_thumbs/${encodeURI(im)}" data-k="${k}" alt="Thumbnail ${k + 1}">`).join('');
+      lb.classList.add('open');
+      show(i);
+      document.getElementById('lbClose').focus();
+    }
+    function show(i) {
+      const n = lbSite.images.length;
+      lbIdx = (i + n) % n;
+      const src = IMG_BASE + encodeURI(lbSite.images[lbIdx]);
+      lbImg.src = src; lbOpen.href = src;
+      lbImg.alt = `${lbSite.name} photo ${lbIdx + 1}`;
+      document.getElementById('lbCount').textContent = `${lbIdx + 1} / ${n}`;
+      lbStrip.querySelectorAll('img').forEach((t, k) => t.classList.toggle('active', k === lbIdx));
+      const a = lbStrip.querySelector('img.active'); if (a) a.scrollIntoView({ inline: 'center', block: 'nearest' });
+      const nb = n > 1 ? '' : 'none';
+      document.getElementById('lbPrev').style.display = nb; document.getElementById('lbNext').style.display = nb;
+    }
+    const closeLb = () => { lb.classList.remove('open'); lbImg.src = ''; };
+    document.getElementById('lbClose').onclick = closeLb;
+    document.getElementById('lbPrev').onclick = () => show(lbIdx - 1);
+    document.getElementById('lbNext').onclick = () => show(lbIdx + 1);
+    lbStrip.addEventListener('click', e => { const t = e.target.closest('[data-k]'); if (t) show(+t.dataset.k); });
+    document.getElementById('lbStage').addEventListener('click', e => { if (e.target.id === 'lbStage') closeLb(); });
+    document.addEventListener('keydown', e => {
+      if (!lb.classList.contains('open')) return;
+      if (e.key === 'Escape') closeLb();
+      if (e.key === 'ArrowLeft') show(lbIdx - 1);
+      if (e.key === 'ArrowRight') show(lbIdx + 1);
+    });
+
+    render(true);
+  })();
+  </script>
+</body>
+</html>

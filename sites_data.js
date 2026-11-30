@@ -30,11 +30,11 @@ window.PROJECTS = [
  {
   "id": "SPR-RE24",
   "area": "Drone",
-  "title": "SPR-RE24(010)-8H-00 – Drone Bridge & Construction Site Inspection",
+  "title": "Demonstrating the Use of Small Uncrewed Aircraft Systems (Drones) Capabilities and Data for Iowa Transportation and Infrastructure Work",
   "number": "SPR-RE24(010)-8H-00",
-  "agency": "Iowa Department of Transportation",
-  "link": "",
-  "desc": "Bridge crack, thermal and erosion & sediment control inspections with sUAS. Site locations taken from the PROSPER Aerial Mapping Hub pages and photo GPS."
+  "agency": "Federal Highway Administration, Iowa Department of Transportation",
+  "link": "https://prosper.intrans.iastate.edu/research/in-progress/demonstrating-the-use-of-small-uncrewed-aircraft-systems-drones-capabilities-and-data-for-iowa-transportation-and-infrastructure-work/",
+  "desc": "Bridge crack, thermal and erosion & sediment control inspections with sUAS (project 24-904). Site locations taken from the PROSPER Aerial Mapping Hub pages and photo GPS."
  },
  {
   "id": "TR-796",
@@ -42,7 +42,7 @@ window.PROJECTS = [
   "title": "Iowa Granular Road Structural Design Tool (GRADES)",
   "number": "21-763, TR-796",
   "agency": "Iowa Department of Transportation, Iowa Highway Research Board",
-  "link": "https://www.intrans.iastate.edu/research/in-progress/iowa-granular-road-structural-design-tool/",
+  "link": "https://prosper.intrans.iastate.edu/research/in-progress/iowa-granular-road-structural-design-tool/",
   "desc": "Construction, instrumentation and performance monitoring of granular road demonstration sites to develop a practical structural design tool for Iowa's 71,000+ miles of county granular roads."
  },
  {
@@ -60,7 +60,7 @@ window.PROJECTS = [
   "title": "Pavement Preservation Performance Monitoring for Clinton County Pilot Demonstration of Cape Seals",
   "number": "22-820",
   "agency": "Iowa Department of Transportation, Iowa Highway Research Board",
-  "link": "https://www.intrans.iastate.edu/research/in-progress/pavement-preservation-performance-monitoring-for-clinton-county-pilot-demonstration-of-cape-seals/",
+  "link": "https://prosper.intrans.iastate.edu/research/in-progress/pavement-preservation-performance-monitoring-for-clinton-county-pilot-demonstration-of-cape-seals/",
   "desc": "Data collection and performance monitoring of the first county cape seal pilot in Iowa, plus stakeholder input before and after construction."
  },
  {
@@ -69,7 +69,7 @@ window.PROJECTS = [
   "title": "Evaluation of RePLAY for Mainline, Shoulders, and Rumbles, Phase II",
   "number": "23-845, TR-822",
   "agency": "Iowa Department of Transportation, Iowa Highway Research Board",
-  "link": "https://www.intrans.iastate.edu/research/in-progress/evaluation-of-replay-for-mainline-shoulders-and-rumbles-phase-ii-study-pilot-study-of-evaluating-proprietary-bio-based-fog-sealers-and-rejuvenators-in-clinton-county/",
+  "link": "https://prosper.intrans.iastate.edu/research/in-progress/evaluation-of-replay-for-mainline-shoulders-and-rumbles-phase-ii-study-pilot-study-of-evaluating-proprietary-bio-based-fog-sealers-and-rejuvenators-in-clinton-county/",
   "desc": "Evaluates reapplication frequency and cost effectiveness of the RePLAY bio-based fog sealer on the Clinton County pilot section."
  },
  {
@@ -78,7 +78,7 @@ window.PROJECTS = [
   "title": "Base Stabilization Additives Effect on Granular Equivalency (GE), Phase II",
   "number": "LRRB",
   "agency": "Minnesota Department of Transportation and Minnesota Local Road Research Board",
-  "link": "https://www.intrans.iastate.edu/research/in-progress/base-stabilization-additives-effect-on-granular-equivalency-ge-phase-ii/",
+  "link": "https://prosper.intrans.iastate.edu/research/in-progress/base-stabilization-additives-effect-on-granular-equivalency-ge-phase-ii/",
   "desc": "Long-term performance and durability of FDR sections stabilized with proprietary additives; validates GE factors and economic feasibility."
  },
  {
@@ -87,7 +87,7 @@ window.PROJECTS = [
   "title": "Evaluating and Implementing GPR for Continuous and Rapid Monitoring of Moisture Fluctuations in In-Service Roads",
   "number": "NS741 / 2024-033",
   "agency": "Minnesota Department of Transportation",
-  "link": "https://www.intrans.iastate.edu/research/in-progress/evaluating-and-implementing-ground-penetrating-radar-gpr-for-continuous-and-rapid-monitoring-of-moisture-fluctuations-in-in-service-roads/",
+  "link": "https://prosper.intrans.iastate.edu/research/in-progress/evaluating-and-implementing-ground-penetrating-radar-gpr-for-continuous-and-rapid-monitoring-of-moisture-fluctuations-in-in-service-roads/",
   "desc": "GPR surveys on low-volume road sections instrumented with in-situ moisture sensors to build and validate an automatic moisture detection tool."
  },
  {
@@ -114,7 +114,7 @@ window.PROJECTS = [
   "title": "County Pavement Preservation Data Collection",
   "number": "TR-849",
   "agency": "IHRB and Iowa DOT",
-  "link": "https://www.intrans.iastate.edu/research/in-progress/county-pavement-preservation-data-collection",
+  "link": "https://prosper.intrans.iastate.edu/research/in-progress/county-pavement-preservation-data-collection/",
   "desc": "Statewide database of historic physical/structural data, IRI, traffic and preservation treatments for Iowa's county paved roads, shared through a web platform."
  },
  {
@@ -123,7 +123,7 @@ window.PROJECTS = [
   "title": "Performance and Durability Assessment of Portland Limestone Cement (PLC) Used in Wisconsin",
   "number": "WHRP R27-01",
   "agency": "Wisconsin Department of Transportation",
-  "link": "",
+  "link": "https://prosper.intrans.iastate.edu/research/in-progress/performance-and-durability-assessment-of-portland-limestone-cement-plc-used-in-wisconsin/",
   "desc": "Laboratory and field evaluation of PLC concrete mixtures for performance, durability and constructability."
  }
 ];

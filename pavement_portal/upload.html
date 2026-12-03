@@ -60,7 +60,7 @@
       </div>
       <div class="status" id="status"></div>
     </div>
-    <p class="muted small" style="margin-top:14px">Files are sent securely to the project's storage, organized by county and data type. Up to 500 MB per file; zip large shapefiles or folders.</p>
+    <p class="muted small" style="margin-top:14px">Files are sent securely to the project's storage, organized by county and data type. Limits: 100 MB per file, 2 GB per submission, and 5 GB per computer every 30 days. Zip large shapefiles or folders; contact the project team for bigger transfers.</p>
   </div>
 </section>
 
@@ -75,7 +75,7 @@
     const ok = ready();
     $("drop").classList.toggle("disabled", !ok);
     $("dropTitle").textContent = ok ? "Drop files here or click to browse" : "Select a county and data type first";
-    $("fileList").innerHTML = files.map((f, i) => `<li><span>&#128196; ${f.name} <span class="muted small">(${(f.size / 1024).toFixed(0)} KB)</span></span><button data-i="${i}" title="Remove">&times;</button></li>`).join("");
+    $("fileList").innerHTML = files.map((f, i) => `<li><span>&#128196; ${f.name} <span class="muted small">(${f.size >= 1048576 ? (f.size / 1048576).toFixed(1) + " MB" : (f.size / 1024).toFixed(0) + " KB"})</span></span><button data-i="${i}" title="Remove">&times;</button></li>`).join("");
     $("submit").disabled = !(ok && files.length);
   }
   $("county").onchange = $("dtype").onchange = refresh;
@@ -90,7 +90,7 @@
 
   // Upload service (AWS Lambda function URL) that returns one-time presigned S3 POSTs.
   const UPLOAD_API = "https://7zix3r7tr425edtshgvbivoc640gnuae.lambda-url.us-east-2.on.aws/";
-  const MAX_MB = 500;
+  const MAX_MB = 100, BATCH_MB = 2048; // the upload service also enforces these, plus 5 GB per computer
 
   function status(msg, ok) { const s = $("status"); s.className = "status " + (ok ? "ok" : "err"); s.innerHTML = msg; }
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -123,7 +123,10 @@
     }
     const tooBig = files.find((f) => f.size > MAX_MB * 1024 * 1024);
     if (tooBig) { status(`${esc(tooBig.name)} is larger than ${MAX_MB} MB. Please split or compress it.`, false); return; }
+    const total = files.reduce((n, f) => n + f.size, 0);
+    if (total > BATCH_MB * 1024 * 1024) { status(`These files add up to ${(total / 1024 ** 3).toFixed(2)} GB; one submission can be at most 2 GB. Please send them in smaller groups.`, false); return; }
     const info = {
+      batch: crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(36).slice(2),
       county: countyName.replace(/ County$/, ""), dtype: $("dtype").value,
       name: $("name").value, email: $("email").value, notes: $("notes").value,
     };

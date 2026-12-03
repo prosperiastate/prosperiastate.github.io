@@ -60,7 +60,7 @@
       </div>
       <div class="status" id="status"></div>
     </div>
-    <p class="muted small" style="margin-top:14px">Files are saved to the project's <code>uploads/&lt;county&gt;/&lt;data type&gt;/</code> folder when the site is run with <code>server.py</code>. Opening this page directly from disk only previews the selection.</p>
+    <p class="muted small" style="margin-top:14px">Files are sent securely to the project's storage, organized by county and data type. Up to 500 MB per file; zip large shapefiles or folders.</p>
   </div>
 </section>
 
@@ -88,30 +88,57 @@
   ["dragleave", "drop"].forEach((ev) => $("drop").addEventListener(ev, (e) => { e.preventDefault(); $("drop").classList.remove("over"); }));
   $("drop").addEventListener("drop", (e) => add([...e.dataTransfer.files]));
 
+  // Upload service (AWS Lambda function URL) that returns one-time presigned S3 POSTs.
+  const UPLOAD_API = "https://7zix3r7tr425edtshgvbivoc640gnuae.lambda-url.us-east-2.on.aws/";
+  const MAX_MB = 500;
+
   function status(msg, ok) { const s = $("status"); s.className = "status " + (ok ? "ok" : "err"); s.innerHTML = msg; }
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+  async function uploadOne(f, info, onProgress) {
+    const r = await fetch(UPLOAD_API, {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ ...info, filename: f.name, size: f.size }),
+    });
+    const sig = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(sig.error || `upload service returned ${r.status}`);
+    const form = new FormData();
+    Object.entries(sig.fields).forEach(([k, v]) => form.append(k, v));
+    form.append("file", f); // must be the last field
+    await new Promise((resolve, reject) => {
+      const x = new XMLHttpRequest();
+      x.open("POST", sig.url);
+      x.upload.onprogress = (e) => e.lengthComputable && onProgress(e.loaded / e.total);
+      x.onload = () => (x.status >= 200 && x.status < 300 ? resolve() : reject(new Error(`S3 rejected ${f.name} (${x.status})`)));
+      x.onerror = () => reject(new Error(`network error while sending ${f.name}`));
+      x.send(form);
+    });
+  }
+
   $("submit").onclick = async () => {
     const countyName = $("county").options[$("county").selectedIndex].text;
     if (location.protocol === "file:") {
-      status(`Preview only: ${files.length} file(s) for <b>${countyName}</b> / <b>${$("dtype").value}</b> would be uploaded. Run <code>python server.py</code> and open <code>http://localhost:8000/upload.html</code> to save files.`, false);
+      status(`Preview only: ${files.length} file(s) for <b>${esc(countyName)}</b> / <b>${esc($("dtype").value)}</b> would be uploaded. Open the page from the website (or <code>http://localhost:8000</code>) to upload.`, false);
       return;
     }
+    const tooBig = files.find((f) => f.size > MAX_MB * 1024 * 1024);
+    if (tooBig) { status(`${esc(tooBig.name)} is larger than ${MAX_MB} MB. Please split or compress it.`, false); return; }
+    const info = {
+      county: countyName.replace(/ County$/, ""), dtype: $("dtype").value,
+      name: $("name").value, email: $("email").value, notes: $("notes").value,
+    };
     $("submit").disabled = true;
+    let done = 0;
     try {
       for (const f of files) {
-        const r = await fetch("/api/upload", {
-          method: "POST", body: f,
-          headers: {
-            "X-County": countyName.replace(/ County$/, ""), "X-Data-Type": $("dtype").value,
-            "X-Filename": encodeURIComponent(f.name), "X-Uploader": encodeURIComponent($("name").value),
-            "X-Email": encodeURIComponent($("email").value), "X-Notes": encodeURIComponent($("notes").value),
-          },
-        });
-        if (!r.ok) throw new Error(await r.text());
+        await uploadOne(f, info, (p) => status(`Uploading ${esc(f.name)} (${done + 1} of ${files.length})&hellip; ${Math.round(p * 100)}%`, true));
+        done++;
       }
-      status(`Thank you! ${files.length} file(s) uploaded for <b>${countyName}</b> (${$("dtype").value}).`, true);
+      status(`Thank you! ${files.length} file(s) uploaded for <b>${esc(countyName)}</b> (${esc(info.dtype)}).`, true);
       files = []; refresh();
     } catch (err) {
-      status("Upload failed: " + err.message, false);
+      files.splice(0, done); refresh();
+      status(`Upload failed: ${esc(err.message)}.${done ? ` ${done} file(s) were sent before the error and have been removed from the list.` : ""}`, false);
       $("submit").disabled = false;
     }
   };

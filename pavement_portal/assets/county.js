@@ -68,6 +68,7 @@
     const boundary = L.geoJSON(D.boundary, { style: { color: "#9b1b30", weight: 2, fill: false, dashArray: "6 4" } }).addTo(map);
     IPD.fit(map, boundary.getBounds());
     let activeLayer = "thick";
+    let segOn = true;
     const popup = (p) => `<b>${p.route}</b> &middot; ${p.rid}<br><span class="muted small">${p.desc || ""}</span><br>
       Thickness: <b>${p.thick}</b> in &middot; Built: <b>${p.cyr}</b><br>
       IRI: <b>${IPD.fmt(p.iri, 0)}</b> in/mi &middot; PCI: ${p.pci ?? "–"}<br>
@@ -81,6 +82,33 @@
     const legend = L.control({ position: "bottomright" });
     legend.onAdd = () => (legend._div = L.DomUtil.create("div", "legend"));
     legend.addTo(map);
+
+    // ---------- county construction & maintenance records (data/records_<id>.js, all fields kept as-is)
+    const REC_COLORS = {
+      "Construction History|Road": "#e67e22", "Maintenance|Road": "#f1c40f",
+      "Construction History|Bridge": "#16a085", "Maintenance|Bridge": "#34495e",
+    };
+    const recColor = (p) => REC_COLORS[`${p.RECORD_TYPE}|${p.ASSET}`] || "#7f8c8d";
+    const esc = (v) => String(v).replace(/[&<>"]/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[ch]));
+    const recPopup = (p) => `<div style="max-height:260px;overflow:auto;font-size:12px">` +
+      Object.entries(p).filter(([, v]) => v != null && v !== "").map(([k, v]) => `<b>${esc(k)}</b>: ${esc(v)}`).join("<br>") + `</div>`;
+    const recLayer = L.layerGroup();
+    const layerCtl = L.control.layers(null, { "State highway segments": segLayer }, { collapsed: false, position: "topright" }).addTo(map);
+    const rs = document.createElement("script");
+    rs.src = `data/records_${county.id}.js`;
+    rs.onload = () => {
+      L.geoJSON(window.COUNTY_RECORDS, {
+        pointToLayer: (f, ll) => L.circleMarker(ll, { radius: 6, color: "#fff", weight: 1, fillColor: recColor(f.properties), fillOpacity: 0.95 }),
+        style: (f) => ({ color: recColor(f.properties), weight: 4, opacity: 0.9 }),
+        onEachFeature: (f, l) => l.bindPopup(recPopup(f.properties), { maxWidth: 360 }),
+      }).addTo(recLayer);
+      recLayer.addTo(map);
+      const n = window.COUNTY_RECORDS.features.length;
+      layerCtl.addOverlay(recLayer, `County records (${n})<br>` + Object.entries(REC_COLORS).map(([k, c]) =>
+        `<span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${c};margin:0 4px 0 18px"></span>${k.replace("|", " – ").replace("Construction History", "Construction")}`).join("<br>"));
+    };
+    rs.onerror = () => {}; // counties without a records file just skip this layer
+    document.body.append(rs);
 
     function drawLegend(k) {
       if (k === "climate") {
@@ -173,11 +201,11 @@
       tabsEl.querySelectorAll(".tab").forEach((b) => b.classList.toggle("active", b.dataset.tab === key));
       const T = TABS.find((t) => t.key === key);
       if (key === "climate") {
-        map.removeLayer(segLayer); climateLayer.addTo(map);
+        segOn = map.hasLayer(segLayer); map.removeLayer(segLayer); climateLayer.addTo(map);
         const b = L.latLngBounds(near.map((s) => [s.lat, s.lon])).extend(boundary.getBounds());
         map.fitBounds(b, { padding: [30, 30] }); drawLegend("climate");
       } else {
-        map.removeLayer(climateLayer); segLayer.addTo(map); map.fitBounds(boundary.getBounds(), { padding: [10, 10] });
+        map.removeLayer(climateLayer); if (segOn) segLayer.addTo(map); map.fitBounds(boundary.getBounds(), { padding: [10, 10] });
         if (!T.layers.includes(activeLayer)) activeLayer = T.layers[0];
         restyle();
       }
